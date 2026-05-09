@@ -55,9 +55,9 @@ import (
 )
 
 const (
-	daemonPort    = "8932"                              // Tauri↔daemon WebSocket
-	deployedSigURL = "wss://termshare-sig.onrender.com/ws" // public signaling server
-	localSigURL   = "ws://localhost:8765/ws"            // embedded fallback (LAN)
+	daemonPort     = "8932"                                                          // Tauri↔daemon WebSocket
+	deployedSigURL = "wss://termshare-signaling.anirbanpati-work.workers.dev/ws"     // Cloudflare Worker
+	localSigURL    = "ws://localhost:8765/ws"                                         // embedded fallback (LAN)
 )
 
 // ─── wire protocol ────────────────────────────────────────────────────────────

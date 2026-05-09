@@ -3,38 +3,59 @@ name: Build TermShare Desktop App
 on:
   push:
     tags:
-      - 'v*'           # trigger on version tags: v1.0.0, v1.2.3-beta, etc.
-  workflow_dispatch:    # manual trigger from GitHub UI
+      - 'v*'
+  workflow_dispatch:
 
 jobs:
-  # ── Cross-platform Tauri builds ─────────────────────────────────────────────
+  # ── Deploy Cloudflare Worker signaling server ────────────────────────────────
+  deploy-worker:
+    name: Deploy Signaling Worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Worker deps
+        working-directory: signaling-worker
+        run: npm install --legacy-peer-deps
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: signaling-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: npx wrangler deploy --name termshare-signaling
+
+  # ── Cross-platform Tauri desktop builds ────────────────────────────────────
   build:
+    needs: deploy-worker
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Linux x64
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             go-os: linux
             go-arch: amd64
             daemon-bin: termshare-daemon-x86_64-unknown-linux-gnu
 
-          # macOS Intel
           - os: macos-13
             target: x86_64-apple-darwin
             go-os: darwin
             go-arch: amd64
             daemon-bin: termshare-daemon-x86_64-apple-darwin
 
-          # macOS Apple Silicon
           - os: macos-14
             target: aarch64-apple-darwin
             go-os: darwin
             go-arch: arm64
             daemon-bin: termshare-daemon-aarch64-apple-darwin
 
-          # Windows x64
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             go-os: windows
@@ -48,7 +69,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # ── Go → build daemon sidecar ──────────────────────────────────────────
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
@@ -80,7 +100,6 @@ jobs:
             -o "termshare-tauri/src-tauri/binaries/${{ matrix.daemon-bin }}" `
             ./cmd/termshare-daemon
 
-      # ── Linux system deps ──────────────────────────────────────────────────
       - name: Install Linux system deps
         if: runner.os == 'Linux'
         run: |
@@ -91,7 +110,6 @@ jobs:
             libssl-dev libgtk-3-dev build-essential \
             libayatana-appindicator3-dev patchelf
 
-      # ── Node.js + npm deps ─────────────────────────────────────────────────
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -103,7 +121,6 @@ jobs:
         working-directory: termshare-tauri
         run: npm install
 
-      # ── Rust ───────────────────────────────────────────────────────────────
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -114,7 +131,6 @@ jobs:
         with:
           workspaces: termshare-tauri/src-tauri -> target
 
-      # ── Tauri build + GitHub Release ───────────────────────────────────────
       - name: Build & release
         uses: tauri-apps/tauri-action@v0
         env:
@@ -126,17 +142,17 @@ jobs:
           releaseBody: |
             ## TermShare ${{ github.ref_name }}
 
-            | Platform | Installer |
-            |----------|-----------|
+            | Platform | Download |
+            |----------|----------|
             | Linux    | `.AppImage` / `.deb` |
-            | macOS    | `.dmg` |
+            | macOS    | `.dmg` (Intel + Apple Silicon) |
             | Windows  | `.msi` / `.exe` |
 
-            ### Features
-            - 🔒 End-to-end encrypted WebRTC P2P terminal sharing
-            - ☁ Cloudflare Tunnel relay — no port forwarding needed
-            - 📡 mDNS for instant local network discovery
-            - 🌐 Deployed signaling server at `wss://termshare-sig.onrender.com/ws`
+            ### Signaling Server
+            `wss://termshare-signaling.anirbanpati-work.workers.dev/ws` (Cloudflare Workers)
+
+            ### NAT Traversal
+            mDNS (LAN) → STUN/ICE → Cloudflare Tunnel
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
