@@ -1,0 +1,13 @@
+# render.yaml — Deploy TermShare signaling server to Render.com (free tier)
+# Docs: https://render.com/docs/yaml-spec
+services:
+  - type: web
+    name: termshare-signaling
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "10000"    # Render free tier binds to 10000
+    autoDeploy: true

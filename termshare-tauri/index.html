@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TermShare — Instant P2P Terminal Sharing</title>
+    <meta name="description" content="TermShare: encrypted, zero-config P2P terminal sharing with Cloudflare Tunnel support" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+
+    <!-- ─── Sidebar ──────────────────────────────────────────────────────── -->
+    <aside id="sidebar">
+
+      <div id="logo-wrap">
+        <div id="logo-icon">⚡</div>
+        <span id="logo-text">TermShare</span>
+      </div>
+
+      <!-- Status pill -->
+      <div id="status-bar">
+        <span id="status-dot"></span>
+        <span id="status-label">Idle</span>
+      </div>
+
+      <!-- Mode tabs -->
+      <div id="mode-tabs">
+        <button class="mode-tab active" data-mode="host" id="tab-host">
+          <span class="tab-icon">📡</span> Host
+        </button>
+        <button class="mode-tab" data-mode="guest" id="tab-guest">
+          <span class="tab-icon">🔗</span> Join
+        </button>
+      </div>
+
+      <!-- ── Host panel ──────────────────────────────────────────────────── -->
+      <div id="panel-host" class="panel active">
+        <p class="panel-hint">Share your terminal — zero config required.</p>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="host-readonly" />
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+          <span>View-only mode</span>
+        </label>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="host-cf-tunnel" />
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+          <span class="cf-label">
+            <img src="https://www.cloudflare.com/favicon.ico" width="13" height="13" alt="" style="vertical-align:middle;margin-right:4px;border-radius:2px;" />
+            Cloudflare Tunnel
+          </span>
+        </label>
+        <p class="cf-hint">Expose your session publicly via *.trycloudflare.com — no port forwarding needed.</p>
+
+        <button class="btn btn-primary" id="btn-host-start">
+          <span class="btn-icon">▶</span> Start Session
+        </button>
+
+        <!-- Session code -->
+        <div id="code-display" class="hidden">
+          <p class="code-label">Session Code</p>
+          <div id="session-code" title="Click to copy">------</div>
+          <p class="code-hint" id="code-tip">Share this code with your guest</p>
+        </div>
+
+        <!-- Cloudflare tunnel URL badge -->
+        <div id="tunnel-badge" class="hidden">
+          <div class="tunnel-header">
+            <span class="tunnel-icon">☁</span>
+            <span class="tunnel-title">Cloudflare Tunnel Active</span>
+          </div>
+          <div class="tunnel-url-row">
+            <span id="tunnel-url" class="tunnel-url-text">—</span>
+            <button class="btn-icon-only" id="btn-copy-tunnel" title="Copy URL">⎘</button>
+          </div>
+          <p class="tunnel-hint">Give guests this URL as the server address</p>
+        </div>
+
+        <!-- Approval request -->
+        <div id="approval-panel" class="hidden">
+          <p class="approval-title">👋 Guest requesting connection</p>
+          <div class="approval-actions">
+            <button class="btn btn-success" id="btn-approve">Accept</button>
+            <button class="btn btn-danger"  id="btn-reject">Reject</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Guest panel ──────────────────────────────────────────────────── -->
+      <div id="panel-guest" class="panel hidden">
+        <p class="panel-hint">Enter the 6-digit code from the host.</p>
+
+        <div id="code-input-wrap">
+          <input
+            id="guest-code"
+            class="code-input"
+            type="text"
+            maxlength="6"
+            placeholder="123456"
+            inputmode="numeric"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <div class="field-wrap">
+          <label class="field-label">Server URL <span class="field-optional">(optional — for Cloudflare Tunnel)</span></label>
+          <input
+            id="guest-server"
+            class="field-input"
+            type="text"
+            placeholder="wss://xyz.trycloudflare.com/ws"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <button class="btn btn-primary" id="btn-guest-join">
+          <span class="btn-icon">🔌</span> Connect
+        </button>
+      </div>
+
+      <!-- Disconnect -->
+      <button class="btn btn-danger mt-auto hidden" id="btn-disconnect">
+        ✕ Disconnect
+      </button>
+
+      <!-- Activity log -->
+      <div id="log-panel">
+        <p class="log-title">Activity Log</p>
+        <div id="log-entries"></div>
+      </div>
+
+    </aside>
+
+    <!-- ─── Main / Terminal ───────────────────────────────────────────────── -->
+    <main id="main-area">
+
+      <!-- Splash -->
+      <div id="splash">
+        <div id="splash-glow"></div>
+        <h1 id="splash-title">TermShare</h1>
+        <p id="splash-subtitle">Instant · Encrypted · P2P Terminal Sharing</p>
+        <div id="splash-chips">
+          <span class="chip">🔒 End-to-End Encrypted</span>
+          <span class="chip">⚡ WebRTC P2P</span>
+          <span class="chip">☁ Cloudflare Tunnel</span>
+          <span class="chip">🌐 mDNS LAN Priority</span>
+        </div>
+        <p id="splash-cta">← Choose Host or Join to get started</p>
+      </div>
+
+      <!-- xterm.js terminal -->
+      <div id="terminal-wrap" class="hidden">
+        <div id="terminal-header">
+          <div id="terminal-dots">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <span id="terminal-title">Terminal</span>
+          <div id="terminal-header-right">
+            <span id="conn-badge">○ Disconnected</span>
+          </div>
+        </div>
+        <div id="terminal"></div>
+      </div>
+
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

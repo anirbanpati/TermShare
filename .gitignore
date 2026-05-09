@@ -1,0 +1,27 @@
+# Binaries
+build/
+termshare-gui
+*.exe
+
+# Go
+*.test
+vendor/
+
+# Tauri build output
+termshare-tauri/dist/
+termshare-tauri/src-tauri/target/
+termshare-tauri/node_modules/
+
+# Sidecar binaries (built by CI per-platform)
+termshare-tauri/src-tauri/binaries/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Recordings
+*.cast
+
+# Env
+.env
+.env.*
